@@ -8,3 +8,4 @@ Status: planning and wireframes only. No working code yet.
 
 - [docs/Moonshot_conversation_export.md](docs/Moonshot_conversation_export.md): the planning conversation with Claude, with decisions, screen specs, open questions and next steps.
 - Design canvas (six static screens): https://claude.ai/artifact/Fje1NNmyvHMbRprBnLfXhB
+- [wireframes/Dispatch Console Wireframe.pdf](wireframes/Dispatch%20Console%20Wireframe.pdf): the final wireframes, six screens: dispatcher console, responder alert, responder active, incident detail, supervisor dashboard and sign-in.
