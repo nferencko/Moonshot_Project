@@ -1,0 +1,13 @@
+node_modules/
+dist/
+# Secrets and data: never commit
+server/.env
+.env
+*.env.local
+server/data/
+*.db
+*.db-wal
+*.db-shm
+*.pem
+*.key
+seed-credentials*.txt
