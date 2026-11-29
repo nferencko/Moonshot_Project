@@ -235,3 +235,14 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
 .toast.err { background: var(--red); }
 .modal-back { position: fixed; inset: 0; background: rgba(16, 24, 40, 0.5); display: grid; place-items: center; z-index: 900; }
 .modal { background: #fff; width: min(520px, 94vw); max-height: 86vh; overflow: auto; border: 1px solid var(--border); }
+
+/* In-app voice call */
+.call-box { position: fixed; z-index: 1100; left: 16px; bottom: 16px; width: min(340px, calc(100vw - 32px)); background: #fff; border: 2px solid var(--navy); box-shadow: 0 8px 28px rgba(16,24,40,0.28); padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.call-box.ringing { border-color: var(--green); animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 6px rgba(6,118,71,0.25); } }
+@media (prefers-reduced-motion: reduce) { .call-box.ringing { animation: none; } }
+.call-title { font-size: 12px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--navy); }
+.call-who { font-size: 18px; font-weight: 700; }
+.contact-dispatch { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 13px; }
+.contact-dispatch .opt { border: 1px solid var(--border); padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; }
+.contact-dispatch .opt b { font-size: 15px; }

@@ -64,6 +64,13 @@ function timelineLabel(type: string, unitName: string | null, meta: Record<strin
       return { label: 'BACKUP REQUESTED', sub: `From ${u}` };
     case 'contact_attempt':
       return { label: `Contact attempt: ${meta.method}`, sub: `${u} · ${by}` };
+    case 'dispatch_contact':
+      return { label: `${u} ${meta.method}`, sub: by };
+    case 'voice_call': {
+      const dir = meta.direction === 'dispatch' ? `${u} → dispatch` : `Dispatch → ${u}`;
+      if (meta.outcome === 'completed') return { label: `In-app call: ${dir} (${meta.duration})`, sub: String(meta.by ?? '') };
+      return { label: `${meta.outcome === 'declined' ? 'Declined' : 'Missed'} in-app call: ${dir}`, sub: '' };
+    }
     case 'hospital_destination':
       return { label: `Destination sent: ${meta.hospital}`, sub: by };
     case 'mutual_aid':

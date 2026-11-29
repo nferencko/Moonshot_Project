@@ -66,6 +66,12 @@ export interface Config {
   trustProxy: boolean;
   mapCenter: { lat: number; lng: number };
   clientDist: string;
+  /**
+   * WebRTC ICE servers for in-app calls, as JSON in ICE_SERVERS. Empty means
+   * direct connections only (fine on one network). Across networks add the
+   * agency's own STUN/TURN server; a public STUN server learns device IPs.
+   */
+  iceServers: { urls: string | string[]; username?: string; credential?: string }[];
 }
 
 export function loadConfig(overrides: Partial<Config> = {}): Config {
@@ -95,6 +101,7 @@ export function loadConfig(overrides: Partial<Config> = {}): Config {
       lng: Number(process.env.MAP_CENTER_LNG || -122.3321),
     },
     clientDist: path.resolve(SERVER_ROOT, '..', 'client', 'dist'),
+    iceServers: process.env.ICE_SERVERS ? JSON.parse(process.env.ICE_SERVERS) : [],
     ...overrides,
   };
 

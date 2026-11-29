@@ -3,12 +3,13 @@ import { Link } from 'react-router-dom';
 import { get, post } from '../api';
 import { useAuth } from '../auth';
 import { telHref, useToast } from '../components/common';
-import { clock, mmss, PRIORITY, STATUS_LABEL, yn } from '../format';
+import { useCalls } from '../calls';
+import { clock, formatPhone, mmss, PRIORITY, STATUS_LABEL, yn } from '../format';
 import { useConnection, useLive } from '../live';
 import type { Assignment, Incident, UnitStatus } from '../types';
 
 interface Current {
-  unit: { id: number; name: string; kind: string; station: number; status: UnitStatus; statusAt: number; crew: string };
+  unit: { id: number; name: string; kind: string; station: number; radioChannel: string; status: UnitStatus; statusAt: number; crew: string };
   assignment: { acknowledged_at: number | null; enroute_at: number | null; on_scene_at: number | null; transporting_at: number | null; at_hospital_at: number | null; assigned_at: number } | null;
   incident: Incident | null;
   eta: { distanceMiles: number; etaSeconds: number } | null;
@@ -137,6 +138,7 @@ export default function Responder() {
   const [note, setNote] = useState('');
   const [hospitalId, setHospitalId] = useState<number | null>(null);
   const lastIncident = useRef<number | null>(null);
+  const calls = useCalls();
 
   const load = useCallback(async () => {
     const c = await get<Current>('/api/responder/current');
@@ -182,6 +184,11 @@ export default function Responder() {
 
   if (!cur) return <div className="loading">Loading…</div>;
 
+  // Record phone attempts on the timeline; don't block the dialer from opening.
+  const logPhone = () => {
+    post('/api/responder/contact-dispatch', { method: 'phone' }).catch(() => {});
+  };
+
   const setStatus = (status: string, extra: Record<string, unknown> = {}) =>
     run(async () => {
       await post('/api/responder/status', { status, ...extra });
@@ -220,9 +227,15 @@ export default function Responder() {
   const footer = (
     <div className="phone-foot">
       <div className="row">
-        <a className="btn block lg" style={{ textAlign: 'center', textDecoration: 'none' }} href={telHref(cur.dispatchPhone)}>
-          Call dispatch
-        </a>
+        {calls?.supported ? (
+          <button className="btn primary block lg" onClick={() => calls.callDispatch()} disabled={calls.state.kind !== 'idle'}>
+            Call dispatch (in app)
+          </button>
+        ) : (
+          <a className="btn primary block lg" style={{ textAlign: 'center', textDecoration: 'none' }} href={telHref(cur.dispatchPhone)} onClick={logPhone}>
+            Call dispatch
+          </a>
+        )}
         {inc && (
           <button
             className="btn danger lg"
@@ -233,6 +246,19 @@ export default function Responder() {
             Emergency
           </button>
         )}
+      </div>
+      <div className="contact-dispatch">
+        <a className="opt" href={telHref(cur.dispatchPhone)} onClick={logPhone} style={{ textDecoration: 'none', color: 'inherit' }}>
+          <span className="muted">Phone (any phone)</span>
+          <b className="mono">{formatPhone(cur.dispatchPhone)}</b>
+        </a>
+        <div className="opt">
+          <span className="muted">No signal? Radio</span>
+          <b>{cur.unit.radioChannel}</b>
+          <button className="link-btn small" style={{ textAlign: 'left' }} onClick={() => run(() => post('/api/responder/contact-dispatch', { method: 'radio' }), 'Radio hail logged')}>
+            Log radio hail
+          </button>
+        </div>
       </div>
       <div className="row small muted">
         <span className={connected ? '' : 'error'}>{connected ? 'Live' : 'Reconnecting…'}</span>

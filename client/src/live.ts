@@ -1,10 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 
 export interface LiveEvent {
-  type: 'incident' | 'unit' | 'hospital' | 'settings' | 'session-ended';
+  type: 'incident' | 'unit' | 'hospital' | 'settings' | 'session-ended' | 'call';
   id?: number;
   unitIds?: number[];
   ping?: boolean;
+  callId?: string;
+  action?: 'ringing' | 'answered' | 'taken' | 'signal' | 'ended';
+  from?: { name: string; unitName: string | null };
+  signal?: unknown;
+  reason?: string;
 }
 
 type Listener = (e: LiveEvent) => void;
@@ -57,6 +62,7 @@ export function useConnection(): boolean {
   useEffect(() => {
     ensureSource();
     statusListeners.add(setC);
+    setC(connected); // the stream may have opened between render and this effect
     return () => {
       statusListeners.delete(setC);
     };

@@ -8,6 +8,9 @@ let onUnauthorized: (() => void) | null = null;
 export function setCsrfToken(t: string) {
   csrfToken = t;
 }
+export function getCsrfToken() {
+  return csrfToken;
+}
 export function setUnauthorizedHandler(fn: () => void) {
   onUnauthorized = fn;
 }

@@ -62,6 +62,11 @@ wireframes/        PDF wireframes
 
 - **Geocoding and map**: `server/src/geo.ts` turns addresses into stable fake coordinates near `MAP_CENTER_LAT/LNG`, and ETA is straight-line distance × road factor. Swap in the agency's geocoder and routing service, and its GIS for the map.
 - **Codes**: nature-of-call codes and priorities in `server/src/reference.ts` are placeholders for the agency's EMD/EFD protocols.
-- **Phone, radio, MDT**: "Call" opens a `tel:` link and radio hails are logged, not sent. There's no 911 (ANI/ALI) or CAD integration.
+- **Contacting dispatch / units**: three ways, from the responder footer and the dispatcher's Contact panel:
+  1. **In-app voice call** (WebRTC). Works on any device with a microphone, including Wi-Fi tablets and desktops. A responder's call rings every dispatcher with the console open, and the first to answer takes it. Dispatchers can also call a unit. Needs HTTPS on anything other than `localhost`. Across different networks, set `ICE_SERVERS` in `server/.env` to the agency's STUN/TURN server, e.g. `ICE_SERVERS=[{"urls":"turn:turn.example.org:3478","username":"u","credential":"p"}]`.
+  2. **Phone**: the dispatch number (`DISPATCH_PHONE`) is shown on screen as a `tel:` link, so it can also be dialed by hand from any phone. Taps are logged.
+  3. **Radio**: the unit's channel is shown, with a "Log radio hail" button. Radio traffic itself isn't sent through the app.
+
+  There's no 911 (ANI/ALI) or CAD integration.
 - **Mutual aid**: requests are recorded and their status updated by hand.
 - **Backup/failover**: single server. See SECURITY.md.

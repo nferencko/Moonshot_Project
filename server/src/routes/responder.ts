@@ -52,6 +52,7 @@ export function responderRouter(ctx: Ctx) {
         name: unit.name,
         kind: unit.kind,
         station: unit.station_number,
+        radioChannel: unit.radio_channel,
         status: unit.status,
         statusAt: unit.status_at,
         crew: crew.map((c) => c.crew_names).join('; '),
@@ -107,6 +108,22 @@ export function responderRouter(ctx: Ctx) {
       req.body,
     );
     db.prepare('UPDATE units SET lat = ?, lng = ?, position_at = ? WHERE id = ?').run(body.lat, body.lng, Date.now(), req.session!.unitId);
+    res.json({ ok: true });
+  });
+
+  // Logs that the crew tried to reach dispatch by phone or radio, so it shows
+  // on the incident timeline even though the call itself happens off-app.
+  r.post('/contact-dispatch', (req, res) => {
+    const { method } = parse(z.object({ method: z.enum(['phone', 'radio']) }), req.body);
+    const s = req.session!;
+    const unit = getUnit(ctx, s.unitId!);
+    const a = currentAssignment(unit.id);
+    const label = method === 'phone' ? `phoned dispatch (${ctx.cfg.dispatchPhone})` : `hailed dispatch on radio (${unit.radio_channel})`;
+    tx(db, () => {
+      if (a) addEvent(ctx, a.incident_id, 'dispatch_contact', { unitId: unit.id, userId: s.userId, meta: { method: label } });
+      audit(db, actorFrom(req), `${unit.name} ${label}`, { incidentId: a?.incident_id ?? null });
+    });
+    if (a) publishIncident(ctx, a.incident_id);
     res.json({ ok: true });
   });
 

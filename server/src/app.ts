@@ -3,6 +3,7 @@ import path from 'node:path';
 import express from 'express';
 import helmet from 'helmet';
 import { authRouter, requireAuth, sessionMiddleware, sweepSessions } from './auth.ts';
+import { callsRouter } from './calls.ts';
 import { SYSTEM_ACTOR } from './audit.ts';
 import type { Config } from './config.ts';
 import type { Ctx } from './context.ts';
@@ -49,7 +50,7 @@ export function createApp(cfg: Config, db: DB) {
     }),
   );
   app.use((_req, res, next) => {
-    res.setHeader('Permissions-Policy', 'geolocation=(self), camera=(), microphone=(), payment=(), usb=()');
+    res.setHeader('Permissions-Policy', 'geolocation=(self), microphone=(self), camera=(), payment=(), usb=()');
     next();
   });
 
@@ -74,6 +75,7 @@ export function createApp(cfg: Config, db: DB) {
     ctx.bus.add(res, req.session!);
   });
 
+  app.use('/api/calls', callsRouter(ctx));
   app.use('/api/responder', responderRouter(ctx));
   app.use('/api/supervisor', supervisorRouter(ctx));
   app.use('/api/incidents', requireAuth, incidentsRouter(ctx));

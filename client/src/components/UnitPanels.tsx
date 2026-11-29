@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { get, post } from '../api';
+import { useCalls } from '../calls';
 import { mmss, since } from '../format';
 import { useNow } from '../live';
 import type { Recommendation, Unit } from '../types';
@@ -162,6 +163,7 @@ interface Contact {
 export function ContactPanel({ unitId, run, canChangeStatus }: { unitId: number; run: Run; canChangeStatus: boolean }) {
   const [c, setC] = useState<Contact | null>(null);
   const now = useNow();
+  const calls = useCalls();
   useEffect(() => {
     setC(null);
     get<Contact>(`/api/units/${unitId}/contact`).then(setC).catch(() => setC(null));
@@ -207,11 +209,22 @@ export function ContactPanel({ unitId, run, canChangeStatus }: { unitId: number;
             Send alert
           </button>
         </div>
+        {calls?.supported && (
+          <div className="contact-step">
+            <div className="info">
+              <b>3. In-app voice call</b>
+              <div className="small muted">{mdtSilent ? 'App not connected; may not ring' : 'Rings the crew’s app, encrypted, not recorded'}</div>
+            </div>
+            <button className="btn primary sm" disabled={calls.state.kind !== 'idle'} onClick={() => calls.callUnit(c.unitId, c.unitName)}>
+              Call in app
+            </button>
+          </div>
+        )}
         {c.crew.map((m, i) => (
           <div className="contact-step" key={m.shiftId}>
             <div className="info">
               <b>
-                {3 + i}. {m.name} (personal phone)
+                {(calls?.supported ? 4 : 3) + i}. {m.name} (personal phone)
               </b>
               <div className="small muted mono">{m.phoneMasked ?? 'Not provided'}</div>
             </div>
@@ -222,7 +235,7 @@ export function ContactPanel({ unitId, run, canChangeStatus }: { unitId: number;
         ))}
         <div className="contact-step">
           <div className="info">
-            <b>{3 + c.crew.length}. Home station {c.station.number}</b>
+            <b>{(calls?.supported ? 4 : 3) + c.crew.length}. Home station {c.station.number}</b>
             <div className="small muted mono">{c.station.phone}</div>
           </div>
           <button className="btn sm" onClick={() => attempt('station')}>

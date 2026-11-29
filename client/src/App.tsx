@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { useAuth } from './auth';
+import { CallProvider } from './calls';
 import Account from './pages/Account';
 import Console from './pages/Console';
 import IncidentDetail from './pages/IncidentDetail';
@@ -26,6 +27,19 @@ function Guard({ perm, children }: { perm?: string; children: ReactNode }) {
 }
 
 export default function App() {
+  const { me, can } = useAuth();
+  // In-app calling is available to responders and to dispatch roles that answer them.
+  const calling = !!me && !me.mfaPending && (can('use_field_app') || can('assign_units'));
+  return calling ? (
+    <CallProvider>
+      <AppRoutes />
+    </CallProvider>
+  ) : (
+    <AppRoutes />
+  );
+}
+
+function AppRoutes() {
   const { me, loading } = useAuth();
   return (
     <Routes>

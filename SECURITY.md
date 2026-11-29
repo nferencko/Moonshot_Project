@@ -38,6 +38,13 @@ This app handles protected health information (patient names, ages, conditions),
 - Live updates (server-sent events) carry only a type and an id. Screens refetch through the permission-checked, audited API.
 - No third-party scripts, fonts, map tiles or analytics: no PHI or location data goes to outside services. "Navigate" hands the address to the device's own maps app.
 
+### In-app voice calls
+- Audio goes directly between the two browsers over WebRTC, which always encrypts media (DTLS-SRTP). The server only relays call setup messages (SDP and ICE candidates, which contain network addresses but no patient data) and only to the two parties. Calls are not recorded.
+- Only a responder can call dispatch (for their own unit), only dispatch roles can answer or call units, and a call's id is useless to anyone who isn't a party (404).
+- Call start, answer, end (with duration), missed and declined calls are written to the audit log and the incident timeline. Phone and radio contact attempts by responders are logged too.
+- The browser's Permissions-Policy allows the microphone for this site only. The camera stays blocked.
+- `ICE_SERVERS` is empty by default (direct connections only). A public STUN server would learn device IP addresses, so prefer the agency's own STUN/TURN server.
+
 ### Input and output handling
 - All input validated with zod (types, enums, lengths, `.strict()` objects), with a 100 KB body limit. All SQL is parameterized.
 - Error responses never include stack traces. Server logs record method, path and error name only, never request bodies.

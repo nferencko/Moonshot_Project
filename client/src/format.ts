@@ -48,6 +48,13 @@ export const ROLE_LABEL: Record<string, string> = {
   responder: 'Responder crew',
 };
 
+/** "+15555550100" -> "+1 (555) 555-0100" (falls back to the raw value). */
+export function formatPhone(p: string): string {
+  const d = p.replace(/[^0-9]/g, '');
+  const m = d.match(/^1?(\d{3})(\d{3})(\d{4})$/);
+  return m ? `+1 (${m[1]}) ${m[2]}-${m[3]}` : p;
+}
+
 export function yn(v: boolean | null | undefined): string {
   return v === true ? 'Y' : v === false ? 'N' : '?';
 }
