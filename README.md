@@ -19,6 +19,14 @@ To pick your own demo password instead of random ones: `SEED_PASSWORD='Your-Pass
 
 Demo accounts: `calltaker`, `dispatcher`, `supervisor`, and responders `medic1a`, `medic1b`, `engine2a`. Responders choose a unit at sign-in. Try it with two browsers (or one normal window and one private window): sign in as a responder on Medic 1 in one and as the dispatcher in the other, create a call, and assign it.
 
+### Testing on your phone
+
+```bash
+npm run dev:phone
+```
+
+Stop `npm run dev` first (both use port 5173). This serves the app over HTTPS on your local network, which phone browsers require for the microphone (in-app calls) and GPS. With your phone on the same Wi-Fi, open the `https://<your-computer-ip>:5173` address it prints. Accept the self-signed certificate warning once, and allow Node.js through Windows Firewall on Private networks if the page doesn't load. The API stays bound to your computer, and the phone reaches it through the dev server's proxy. Anyone on the same Wi-Fi can reach the sign-in page while it runs, so use demo data only.
+
 Other commands:
 
 | Command | What it does |
