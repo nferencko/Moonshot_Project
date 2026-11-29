@@ -167,6 +167,20 @@ CREATE TABLE IF NOT EXISTS mutual_aid_requests (
   updated_at  INTEGER NOT NULL
 );
 
+-- Web Push subscriptions, tied to one signed-in session so a device stops
+-- getting notifications when it signs out. The endpoint URL and keys are
+-- credentials for pushing to that device, so they are encrypted.
+CREATE TABLE IF NOT EXISTS push_subscriptions (
+  id            INTEGER PRIMARY KEY,
+  endpoint_idx  TEXT NOT NULL UNIQUE,
+  endpoint_enc  TEXT NOT NULL,
+  keys_enc      TEXT NOT NULL,
+  token_hash    TEXT NOT NULL,
+  user_id       INTEGER NOT NULL REFERENCES users(id),
+  created_at    INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS push_token ON push_subscriptions(token_hash);
+
 CREATE TABLE IF NOT EXISTS emergencies (
   id               INTEGER PRIMARY KEY,
   unit_id          INTEGER NOT NULL REFERENCES units(id),

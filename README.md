@@ -27,6 +27,25 @@ npm run dev:phone
 
 Stop `npm run dev` first (both use port 5173). This serves the app over HTTPS on your local network, which phone browsers require for the microphone (in-app calls) and GPS. With your phone on the same Wi-Fi, open the `https://<your-computer-ip>:5173` address it prints. Accept the self-signed certificate warning once, and allow Node.js through Windows Firewall on Private networks if the page doesn't load. The API stays bound to your computer, and the phone reaches it through the dev server's proxy. Anyone on the same Wi-Fi can reach the sign-in page while it runs, so use demo data only.
 
+### Notifications and installing the app on your phone
+
+The app is installable (Add to Home Screen) and sends push notifications for new dispatches, "dispatch is trying to reach you", incoming calls and emergencies. These ring and buzz with the phone's own notification sound, even when the app is closed. Turn them on from the blue banner after signing in.
+
+Phones only allow installing and push on a **trusted** HTTPS certificate. The self-signed one `dev:phone` uses by default is not enough. For local testing, make a trusted one with [mkcert](https://github.com/FiloSottile/mkcert):
+
+1. Install mkcert: `winget install FiloSottile.mkcert` (or `choco install mkcert`), then run `mkcert -install` once.
+2. Make a certificate for your computer's Wi-Fi address (shown by `npm run dev:phone`):
+   `mkdir client\.certs` then `mkcert -cert-file client/.certs/cert.pem -key-file client/.certs/key.pem 10.0.0.226 localhost`
+3. Put mkcert's root certificate on your phone. `mkcert -CAROOT` shows the folder, and the file is `rootCA.pem`. Send it to your phone (e.g. email it to yourself), then:
+   - **Android:** Settings → Security → Encryption & credentials → Install a certificate → CA certificate.
+   - **iPhone:** open the file to install the profile (Settings → Profile Downloaded → Install), then Settings → General → About → Certificate Trust Settings → turn on full trust for it.
+4. Restart `npm run dev:phone`. The banner should say it's using your trusted certificate.
+5. **iPhone:** open the address in Safari, tap Share → **Add to Home Screen**, open Dispatch from the Home Screen, then tap **Turn on**. iOS only allows web push for installed apps (iOS 16.4+). **Android:** tap **Install app** (or Chrome menu → Install), then **Turn on**.
+
+The `rootCA.pem` key stays on your computer. Remove the certificate from your phone when you're done testing, because anyone holding that key could impersonate sites to your phone. In production, use a real certificate (e.g. Let's Encrypt) and none of this is needed.
+
+**In-app sounds:** phones block web audio until you've tapped the page once, so tap anywhere after opening the app. Ringtones and alert tones then play. Android also vibrates. iPhone doesn't let websites vibrate, so on iPhone the buzz comes from push notifications.
+
 Other commands:
 
 | Command | What it does |

@@ -11,3 +11,4 @@ server/data/
 *.pem
 *.key
 seed-credentials*.txt
+client/.certs/

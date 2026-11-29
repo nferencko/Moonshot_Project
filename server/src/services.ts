@@ -186,6 +186,16 @@ export function assignUnit(ctx: Ctx, incidentId: number, unitId: number, actor: 
   });
   publishIncident(ctx, incidentId);
   ctx.bus.publish({ type: 'unit', id: unitId });
+  const p = getIncident(ctx, incidentId).priority ?? 3;
+  const label = ({ 1: 'CRITICAL', 2: 'URGENT', 3: 'ROUTINE', 4: 'NON-EMERGENT' } as Record<number, string>)[p];
+  // No nature, address or patient details in the notification itself.
+  void ctx.push.toUnit(unitId, {
+    kind: 'dispatch',
+    title: `New dispatch · P${p} ${label}`,
+    body: 'Open the app for details and tap Acknowledge.',
+    tag: `dispatch-${incidentId}`,
+    url: '/responder',
+  });
 }
 
 /** Takes a unit off an incident and makes it available again. */

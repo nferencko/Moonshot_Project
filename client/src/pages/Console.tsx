@@ -6,6 +6,7 @@ import AlertStrip from '../components/AlertStrip';
 import { PriorityBadge, useToast } from '../components/common';
 import IntakeForm from '../components/IntakeForm';
 import MapView from '../components/MapView';
+import { NotifyBanner } from '../notifications';
 import { ContactPanel, RecommendedUnits, UnitBoard } from '../components/UnitPanels';
 import { ROLE_LABEL, STATUS_LABEL, since } from '../format';
 import { useConnection, useLive, useNow } from '../live';
@@ -162,6 +163,7 @@ export default function Console() {
     <div>
       <ConsoleTopBar />
       <AlertStrip alerts={alerts} onContactUnit={setContactUnitId} canAck={can('assign_units')} run={run} />
+      {can('assign_units') && <NotifyBanner />}
       <div className="console">
         {/* Left: call queue */}
         <div className="col">

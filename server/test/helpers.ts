@@ -4,6 +4,7 @@ import { createApp } from '../src/app.ts';
 import { loadConfig } from '../src/config.ts';
 import { hashPassword } from '../src/crypto.ts';
 import { openDb } from '../src/db.ts';
+import webpush from 'web-push';
 
 export const PASSWORD = 'Test-Password-123!';
 
@@ -16,6 +17,7 @@ export async function startTestServer() {
     clientDist: '/nonexistent',
     mfaRequiredRoles: [],
     loginRateLimit: 1000,
+    vapid: { ...webpush.generateVAPIDKeys(), subject: 'mailto:test@example.invalid' },
   });
   const db = openDb(':memory:');
   const now = Date.now();

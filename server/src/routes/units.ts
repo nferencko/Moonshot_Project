@@ -132,7 +132,10 @@ export function unitsRouter(ctx: Ctx) {
       });
     });
     if (u.incident_id) publishIncident(ctx, u.incident_id);
-    if (body.method === 'mdt') ctx.bus.publish({ type: 'unit', id: u.id, ping: true });
+    if (body.method === 'mdt') {
+      ctx.bus.publish({ type: 'unit', id: u.id, ping: true });
+      void ctx.push.toUnit(u.id, { kind: 'ping', title: 'Dispatch is trying to reach you', body: 'Open the app and update your status.', tag: `ping-${u.id}`, url: '/responder' });
+    }
     res.setHeader('Cache-Control', 'no-store');
     res.json({ ok: true, tel });
   });

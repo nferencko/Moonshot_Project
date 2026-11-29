@@ -246,3 +246,7 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
 .contact-dispatch { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 13px; }
 .contact-dispatch .opt { border: 1px solid var(--border); padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; }
 .contact-dispatch .opt b { font-size: 15px; }
+
+/* Install / notifications prompt */
+.notify-banner { background: #eff4fb; border-bottom: 1px solid #c7d7ee; color: var(--navy); padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; font-size: 13px; }
+.notify-banner > span { flex: 1 1 260px; }

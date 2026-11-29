@@ -20,7 +20,7 @@ import { addEvent, getUnit, publishIncident } from './services.ts';
  * call a unit: every signed-in device on that unit rings.
  */
 
-const RING_TIMEOUT_MS = 45_000;
+const RING_TIMEOUT_MS = 60_000; // long enough for a closed app to be woken by a notification
 const MAX_CALL_MS = 2 * 3_600_000;
 
 interface Call {
@@ -79,6 +79,13 @@ export function callsRouter(ctx: Ctx) {
     clearTimeout(call.timer);
     const parties = [call.callerToken, ...(call.answeredToken ? [call.answeredToken] : call.ringing)];
     bus.sendTo(parties, { type: 'call', callId: call.id, action: 'ended', reason });
+    // Replace (not silently remove) the ringing notification: iOS revokes push for silent pushes.
+    void ctx.push.sendToSessions(call.answeredToken ? [] : call.ringing, {
+      kind: 'cancel',
+      tag: `call-${call.id}`,
+      title: 'Missed call', // only unanswered calls reach here: answered ones send to nobody
+      body: call.target === 'dispatch' ? `From ${call.unitName}` : `From dispatch (${call.callerName})`,
+    });
     record(call, outcome, actor);
   }
 
@@ -104,6 +111,25 @@ export function callsRouter(ctx: Ctx) {
     }
   });
 
+  /** Devices with the app open (live connection) plus devices with notifications on. */
+  function ringTargets(live: (s: SessionInfo) => boolean, pushed: Parameters<typeof ctx.push.subscribedSessions>[0]): string[] {
+    const set = new Set(bus.connectedSessions(live).map((x) => x.tokenHash));
+    for (const t of ctx.push.subscribedSessions(pushed)) set.add(t);
+    return [...set];
+  }
+
+  // An app opened from a call notification asks whether it is still ringing.
+  r.get('/pending', (req, res) => {
+    const me = req.session!.tokenHash;
+    const ringing = [...calls.values()].filter((c) => !c.answeredToken && c.ringing.includes(me));
+    res.json(
+      ringing.map((c) => ({
+        callId: c.id,
+        from: { name: c.callerName, unitName: c.target === 'dispatch' ? c.unitName : null },
+      })),
+    );
+  });
+
   r.get('/config', (_req, res) => {
     res.json({ iceServers: ctx.cfg.iceServers });
   });
@@ -116,17 +142,20 @@ export function callsRouter(ctx: Ctx) {
     }
 
     let unitId: number;
-    let ringing: SessionInfo[];
+    let ringing: string[];
     if (body.target === 'dispatch') {
       if (s.role !== 'responder' || !s.unitId) throw forbidden();
       unitId = s.unitId;
-      ringing = bus.connectedSessions(canAnswerDispatch);
+      ringing = ringTargets(canAnswerDispatch, (t) => can(t.role, 'assign_units'));
       if (!ringing.length) throw new HttpError(409, 'No dispatcher has the console open right now. Use the phone number or radio.');
     } else {
       if (!can(s.role, 'assign_units')) throw forbidden();
       if (!body.unitId) throw new HttpError(400, 'Choose a unit.');
       unitId = body.unitId;
-      ringing = bus.connectedSessions((x) => x.role === 'responder' && x.unitId === unitId && x.mfaPending === 0);
+      ringing = ringTargets(
+        (x) => x.role === 'responder' && x.unitId === unitId && x.mfaPending === 0,
+        (t) => t.role === 'responder' && t.unitId === unitId,
+      );
       if (!ringing.length) throw new HttpError(409, 'Nobody on that unit has the app open. Try radio or their phones.');
     }
     const unit = getUnit(ctx, unitId);
@@ -139,7 +168,7 @@ export function callsRouter(ctx: Ctx) {
       unitId,
       unitName: unit.name,
       target: body.target,
-      ringing: ringing.map((x) => x.tokenHash).filter((t) => t !== s.tokenHash),
+      ringing: ringing.filter((t) => t !== s.tokenHash),
       answeredToken: null,
       answeredActor: null,
       createdAt: Date.now(),
@@ -156,6 +185,15 @@ export function callsRouter(ctx: Ctx) {
       action: 'ringing',
       from: { name: s.displayName, unitName: body.target === 'dispatch' ? unit.name : null },
     });
+    // Also ring phones whose app is closed or in the background.
+    const who = body.target === 'dispatch' ? unit.name : `Dispatch (${s.displayName})`;
+    void ctx.push.sendToSessions(call.ringing, {
+      kind: 'call',
+      title: `Incoming call: ${who}`,
+      body: 'Tap to open the app and answer.',
+      tag: `call-${id}`,
+      url: body.target === 'dispatch' ? '/console' : '/responder',
+    });
     res.json({ callId: id, ringing: call.ringing.length });
   });
 
@@ -171,6 +209,8 @@ export function callsRouter(ctx: Ctx) {
     const others = call.ringing.filter((t) => t !== me);
     call.ringing = [];
     bus.sendTo(others, { type: 'call', callId: call.id, action: 'taken' });
+    // The answering device clears its own notification; others get a quiet replacement.
+    void ctx.push.sendToSessions(others, { kind: 'cancel', tag: `call-${call.id}`, title: 'Call answered', body: `Answered by ${req.session!.displayName}` });
     bus.sendTo([call.callerToken], { type: 'call', callId: call.id, action: 'answered', from: { name: req.session!.displayName, unitName: null } });
     audit(db, actorFrom(req), `Answered in-app call (${call.unitName})`, { incidentId: getUnit(ctx, call.unitId).incident_id });
     res.json({ ok: true, peer: { name: call.callerName, unitName: call.target === 'dispatch' ? call.unitName : null } });

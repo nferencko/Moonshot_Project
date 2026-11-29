@@ -72,6 +72,8 @@ export interface Config {
    * agency's own STUN/TURN server; a public STUN server learns device IPs.
    */
   iceServers: { urls: string | string[]; username?: string; credential?: string }[];
+  /** Web Push (VAPID) keys. Push notifications are off when these are missing. */
+  vapid: { publicKey: string; privateKey: string; subject: string } | null;
 }
 
 export function loadConfig(overrides: Partial<Config> = {}): Config {
@@ -102,6 +104,14 @@ export function loadConfig(overrides: Partial<Config> = {}): Config {
     },
     clientDist: path.resolve(SERVER_ROOT, '..', 'client', 'dist'),
     iceServers: process.env.ICE_SERVERS ? JSON.parse(process.env.ICE_SERVERS) : [],
+    vapid:
+      process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY
+        ? {
+            publicKey: process.env.VAPID_PUBLIC_KEY,
+            privateKey: process.env.VAPID_PRIVATE_KEY,
+            subject: process.env.VAPID_SUBJECT || 'mailto:dispatch-admin@example.invalid',
+          }
+        : null,
     ...overrides,
   };
 

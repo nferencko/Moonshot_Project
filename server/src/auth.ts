@@ -134,6 +134,7 @@ function destroySession(ctx: Ctx, tokenHash: string, actor: Actor, reason: strin
   if (!row) return;
   tx(ctx.db, () => {
     ctx.db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(tokenHash);
+    ctx.db.prepare('DELETE FROM push_subscriptions WHERE token_hash = ?').run(tokenHash);
     if (row.shift_id) endShift(ctx, row.shift_id, actor);
     audit(ctx.db, actor, `Signed out (${reason})`);
   });

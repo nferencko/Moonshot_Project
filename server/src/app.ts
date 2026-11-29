@@ -17,9 +17,11 @@ import { responderRouter } from './routes/responder.ts';
 import { supervisorRouter } from './routes/supervisor.ts';
 import { unitsRouter } from './routes/units.ts';
 import { purgeExpiredPhi } from './services.ts';
+import { PushService, pushRouter } from './push.ts';
 
 export function createApp(cfg: Config, db: DB) {
-  const ctx: Ctx = { cfg, db, cipher: new FieldCipher(cfg.phiKey, cfg.indexKey), bus: new EventBus() };
+  const cipher = new FieldCipher(cfg.phiKey, cfg.indexKey);
+  const ctx: Ctx = { cfg, db, cipher, bus: new EventBus(), push: new PushService(cfg, db, cipher) };
   const app = express();
 
   app.disable('x-powered-by');
@@ -75,6 +77,7 @@ export function createApp(cfg: Config, db: DB) {
     ctx.bus.add(res, req.session!);
   });
 
+  app.use('/api/push', pushRouter(db, cipher, ctx.push));
   app.use('/api/calls', callsRouter(ctx));
   app.use('/api/responder', responderRouter(ctx));
   app.use('/api/supervisor', supervisorRouter(ctx));
@@ -87,7 +90,16 @@ export function createApp(cfg: Config, db: DB) {
 
   // Serve the built client in production.
   if (fs.existsSync(path.join(cfg.clientDist, 'index.html'))) {
-    app.use(express.static(cfg.clientDist, { index: false, maxAge: '1h' }));
+    app.use(
+      express.static(cfg.clientDist, {
+        index: false,
+        maxAge: '1h',
+        setHeaders: (res, file) => {
+          // Service worker and manifest must be revalidated so updates reach installed apps.
+          if (['sw.js', 'manifest.webmanifest'].includes(path.basename(file))) res.setHeader('Cache-Control', 'no-cache');
+        },
+      }),
+    );
     app.get('/{*splat}', (_req, res) => {
       res.setHeader('Cache-Control', 'no-cache');
       res.sendFile(path.join(cfg.clientDist, 'index.html'));

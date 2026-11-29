@@ -4,6 +4,8 @@ import { get, post } from '../api';
 import { useAuth } from '../auth';
 import { telHref, useToast } from '../components/common';
 import { useCalls } from '../calls';
+import { NotifyBanner } from '../notifications';
+import { attentionAlert, dispatchAlert } from '../sound';
 import { clock, formatPhone, mmss, PRIORITY, STATUS_LABEL, yn } from '../format';
 import { useConnection, useLive } from '../live';
 import type { Assignment, Incident, UnitStatus } from '../types';
@@ -145,7 +147,7 @@ export default function Responder() {
     setCur(c);
     const incId = c.incident?.id ?? null;
     if (incId && incId !== lastIncident.current) {
-      navigator.vibrate?.([300, 150, 300, 150, 600]);
+      if (lastIncident.current !== null || document.visibilityState === 'visible') dispatchAlert();
       setShowFull(false);
       setHospitalId(c.incident?.hospital?.id ?? null);
     }
@@ -161,7 +163,7 @@ export default function Responder() {
   useLive((e) => {
     if (e.type === 'unit' && e.ping) {
       setPing(true);
-      navigator.vibrate?.([500, 200, 500]);
+      attentionAlert();
     }
     load();
   });
@@ -276,6 +278,7 @@ export default function Responder() {
     return (
       <div className="phone">
         {header}
+        <NotifyBanner />
         {pingBanner}
         <div className="phone-body">
           <div className="card">
@@ -312,6 +315,7 @@ export default function Responder() {
     return (
       <div className="phone">
         {header}
+        <NotifyBanner />
         <div className={`phone-prio ${prio?.cls ?? ''}`}>
           <div>
             <div className="big">
@@ -363,6 +367,7 @@ export default function Responder() {
   return (
     <div className="phone">
       {header}
+      <NotifyBanner />
       {pingBanner}
       <div className="phone-body">
         <div className="card">

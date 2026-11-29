@@ -4,12 +4,14 @@ import type { DB } from './db.ts';
 import type { EventBus } from './events.ts';
 import type { Role } from './rbac.ts';
 import type { Actor } from './audit.ts';
+import type { PushService } from './push.ts';
 
 export interface Ctx {
   db: DB;
   cfg: Config;
   cipher: FieldCipher;
   bus: EventBus;
+  push: PushService;
 }
 
 export interface SessionInfo {

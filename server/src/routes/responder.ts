@@ -146,6 +146,7 @@ export function responderRouter(ctx: Ctx) {
     });
     if (a) publishIncident(ctx, a.incident_id);
     ctx.bus.publish({ type: 'unit', id: unit.id });
+    void ctx.push.toDispatchers({ kind: 'emergency', title: `EMERGENCY: ${unit.name}`, body: 'Emergency button pressed. Open the console.', tag: `emergency-${unit.id}`, url: '/console' });
     res.json({ ok: true });
   });
 

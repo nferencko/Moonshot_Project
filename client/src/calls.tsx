@@ -1,7 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ApiError, get, getCsrfToken, post } from './api';
 import { mmss } from './format';
-import { useLive, useNow, type LiveEvent } from './live';
+import { useConnection, useLive, useNow, type LiveEvent } from './live';
+import { closeNotifications } from './notifications';
+import { startRinging } from './sound';
 
 // In-app voice calls (WebRTC). Audio goes browser-to-browser, encrypted by
 // WebRTC; our server only relays the setup messages. Nothing is recorded.
@@ -35,36 +37,6 @@ function micError(e: unknown): string {
   return 'Could not start the microphone.';
 }
 
-/** Simple two-tone ring using Web Audio (no audio files to load). */
-function startRing(): () => void {
-  try {
-    const ac = new AudioContext();
-    let stopped = false;
-    const beep = () => {
-      if (stopped) return;
-      for (const [f, t] of [[880, 0], [660, 0.25]] as const) {
-        const o = ac.createOscillator();
-        const g = ac.createGain();
-        o.frequency.value = f;
-        g.gain.value = 0.08;
-        o.connect(g).connect(ac.destination);
-        o.start(ac.currentTime + t);
-        o.stop(ac.currentTime + t + 0.2);
-      }
-      navigator.vibrate?.([200, 100, 200]);
-    };
-    beep();
-    const t = setInterval(beep, 1500);
-    return () => {
-      stopped = true;
-      clearInterval(t);
-      ac.close().catch(() => {});
-    };
-  } catch {
-    return () => {};
-  }
-}
-
 export function CallProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<CallState>({ kind: 'idle' });
   const [error, setError] = useState<string | null>(null);
@@ -78,6 +50,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
   const audioEl = useRef<HTMLAudioElement>(null);
   const stopRing = useRef<(() => void) | null>(null);
   const now = useNow();
+  const connected = useConnection();
 
   useEffect(() => {
     get<{ iceServers: RTCIceServer[] }>('/api/calls/config')
@@ -86,6 +59,8 @@ export function CallProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const cleanup = useCallback(() => {
+    const s = stateRef.current;
+    if (s.kind !== 'idle') closeNotifications(`call-${s.callId}`);
     stopRing.current?.();
     stopRing.current = null;
     pc.current?.close();
@@ -153,6 +128,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
     const s = stateRef.current;
     if (s.kind !== 'incoming') return;
     stopRing.current?.();
+    closeNotifications(`call-${s.callId}`);
     try {
       await getMic();
     } catch (e) {
@@ -177,6 +153,36 @@ export function CallProvider({ children }: { children: ReactNode }) {
     cleanup();
   }
 
+  function ring(callId: string, label: string) {
+    stopRing.current?.();
+    setState({ kind: 'incoming', callId, label });
+    stopRing.current = startRinging();
+  }
+
+  // A call may already be ringing when the app opens (from a notification, or
+  // after the live connection drops and comes back): ask the server.
+  const checkPending = useCallback(async () => {
+    if (stateRef.current.kind !== 'idle') return;
+    const pending = await get<{ callId: string; from: { name: string; unitName: string | null } }[]>('/api/calls/pending').catch(() => []);
+    const c = pending[0];
+    if (c && stateRef.current.kind === 'idle') {
+      ring(c.callId, c.from.unitName ? `${c.from.unitName} (${c.from.name})` : `Dispatch (${c.from.name})`);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (connected) checkPending();
+  }, [connected, checkPending]);
+
+  useEffect(() => {
+    const onMsg = (m: MessageEvent) => {
+      if (m.data?.type === 'push' && m.data.kind === 'call') checkPending();
+    };
+    navigator.serviceWorker?.addEventListener('message', onMsg);
+    return () => navigator.serviceWorker?.removeEventListener('message', onMsg);
+  }, [checkPending]);
+
   async function onCallEvent(e: LiveEvent) {
     const s = stateRef.current;
     if (e.action === 'ringing') {
@@ -186,8 +192,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
         return;
       }
       const label = e.from?.unitName ? `${e.from.unitName} (${e.from.name})` : `Dispatch (${e.from?.name ?? ''})`;
-      setState({ kind: 'incoming', callId: e.callId!, label });
-      stopRing.current = startRing();
+      ring(e.callId!, label);
       return;
     }
     if (s.kind === 'idle' || e.callId !== s.callId) return;
