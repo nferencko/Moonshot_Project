@@ -4,6 +4,13 @@ A dispatch and responder app for fire service and EMS. Dispatch receives a call 
 
 **Status: working prototype.** Built from the final wireframes. Do not use with real patient data until it has been through the agency's security, legal and HIPAA review (see [SECURITY.md](SECURITY.md)).
 
+## Tested so far
+
+- **Computer: tested.** Installed from the browser, it runs as its own app window (screenshot below).
+- **Phone: not tested yet.** Phones only allow installing, push notifications, the microphone and GPS on a trusted HTTPS certificate. That certificate hasn't been set up yet (see [Notifications and installing the app on your phone](#notifications-and-installing-the-app-on-your-phone)).
+
+![The Moonshot Dispatch sign-in screen running in its own app window](docs/sign-in-screen.png)
+
 ## Quick start
 
 Requires Node.js 22.13 or newer (developed on Node 24). There's no database server to install: it uses Node's built-in SQLite.
